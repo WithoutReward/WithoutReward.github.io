@@ -1,0 +1,769 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>人生清单卡片墙</title>
+  <meta name="description" content="小红书风人生清单卡片墙，支持勾选、搜索、筛选和本地保存。">
+  <style>
+    :root {
+      --bg: #fff7f8;
+      --card: rgba(255,255,255,.92);
+      --text: #1f2937;
+      --muted: #64748b;
+      --rose: #f43f5e;
+      --pink: #ec4899;
+      --orange: #fb923c;
+      --rose-soft: #fff1f4;
+      --shadow: 0 16px 45px rgba(255,90,120,.14);
+      --radius-xl: 28px;
+      --radius-2xl: 32px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top, rgba(255,145,170,.18), transparent 26%),
+        radial-gradient(circle at bottom right, rgba(255,110,138,.12), transparent 20%),
+        var(--bg);
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .hero {
+      display: grid;
+      grid-template-columns: 1.15fr .85fr;
+      background: rgba(255,255,255,.95);
+      border-radius: var(--radius-2xl);
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(255,90,120,.14);
+    }
+    .hero-cover {
+      padding: 32px;
+      color: white;
+      background: linear-gradient(135deg, #f43f5e, #ec4899 58%, #fb923c);
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-cover::after {
+      content: "";
+      position: absolute;
+      inset: auto -60px -60px auto;
+      width: 220px;
+      height: 220px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.12);
+      filter: blur(20px);
+    }
+    .hero-tools {
+      padding: 32px;
+    }
+    .badges, .stat-grid, .toolbar-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      border: 0;
+      white-space: nowrap;
+    }
+    .badge.white {
+      color: white;
+      background: rgba(255,255,255,.18);
+      backdrop-filter: blur(10px);
+    }
+    .badge.soft {
+      color: var(--rose);
+      background: #fff;
+      box-shadow: 0 1px 0 rgba(0,0,0,.02), 0 0 0 1px #ffe1e8 inset;
+    }
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 18px;
+    }
+    .heart-box {
+      width: 52px;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 18px;
+      background: rgba(255,255,255,.18);
+      font-size: 24px;
+      backdrop-filter: blur(10px);
+    }
+    .eyebrow {
+      font-size: 14px;
+      color: rgba(255,255,255,.82);
+      margin-bottom: 4px;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(32px, 5vw, 54px);
+      line-height: 1.1;
+      letter-spacing: -.02em;
+      font-weight: 900;
+    }
+    .hero-copy {
+      margin: 20px 0 0;
+      max-width: 640px;
+      font-size: 15px;
+      line-height: 1.9;
+      color: rgba(255,255,255,.92);
+    }
+    .progress-card {
+      margin-top: 24px;
+      padding: 18px;
+      border-radius: var(--radius-xl);
+      background: rgba(255,255,255,.18);
+      box-shadow: 0 0 0 1px rgba(255,255,255,.18) inset;
+      backdrop-filter: blur(10px);
+    }
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 14px;
+      color: rgba(255,255,255,.95);
+    }
+    .progress-bar {
+      margin-top: 12px;
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.2);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background: white;
+      transition: width .35s ease;
+    }
+    .progress-note {
+      margin-top: 10px;
+      font-size: 12px;
+      color: rgba(255,255,255,.82);
+    }
+    .tools-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 18px;
+    }
+    .tool-emoji {
+      color: var(--rose);
+    }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .stat-card {
+      background: rgba(255,255,255,.9);
+      border-radius: var(--radius-xl);
+      padding: 16px;
+      box-shadow: 0 10px 30px rgba(255,90,120,.08);
+      border: 1px solid #ffe1e8;
+    }
+    .stat-label {
+      font-size: 12px;
+      color: #64748b;
+      font-weight: 600;
+    }
+    .stat-value {
+      margin-top: 8px;
+      font-size: 32px;
+      font-weight: 900;
+      color: #0f172a;
+    }
+    .stat-hint {
+      margin-top: 4px;
+      font-size: 12px;
+      color: #fb7185;
+    }
+    .controls {
+      margin-top: 16px;
+      display: grid;
+      gap: 12px;
+    }
+    .input-wrap {
+      position: relative;
+    }
+    .input-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #fda4af;
+      pointer-events: none;
+      font-size: 14px;
+    }
+    input[type="text"] {
+      width: 100%;
+      height: 48px;
+      border: 1px solid #ffe1e8;
+      border-radius: 18px;
+      padding: 0 14px 0 42px;
+      font-size: 15px;
+      outline: none;
+      background: white;
+      color: #1f2937;
+    }
+    input[type="text"].soft {
+      background: rgba(255,241,244,.85);
+    }
+    input[type="text"]:focus {
+      border-color: #fda4af;
+      box-shadow: 0 0 0 3px rgba(244,63,94,.12);
+    }
+    .filter-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0,1fr));
+      gap: 8px;
+    }
+    .btn {
+      appearance: none;
+      border: 0;
+      border-radius: 18px;
+      height: 44px;
+      padding: 0 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform .15s ease, box-shadow .2s ease, background .2s ease, color .2s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-filter {
+      background: #fff1f4;
+      color: #334155;
+    }
+    .btn-filter.active {
+      background: var(--rose);
+      color: white;
+      box-shadow: 0 10px 20px rgba(244,63,94,.25);
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+    }
+    .row .grow {
+      flex: 1;
+    }
+    .btn-add {
+      width: 52px;
+      background: #0f172a;
+      color: white;
+      font-size: 20px;
+    }
+    .btn-reset {
+      background: #f1f5f9;
+      color: #334155;
+      width: 100%;
+    }
+    .section-head {
+      margin-top: 22px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 0 2px;
+    }
+    .section-title {
+      margin: 0;
+      font-size: 30px;
+      line-height: 1.15;
+      letter-spacing: -.02em;
+      font-weight: 900;
+    }
+    .section-sub {
+      margin-top: 6px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .wall {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .card {
+      position: relative;
+      min-height: 170px;
+      border: 0;
+      border-radius: var(--radius-xl);
+      padding: 18px;
+      text-align: left;
+      cursor: pointer;
+      background: white;
+      color: var(--text);
+      box-shadow: 0 12px 35px rgba(15,23,42,.06);
+      transition: transform .18s ease, box-shadow .18s ease;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow);
+    }
+    .card.done {
+      background: linear-gradient(135deg, #f43f5e, #ec4899 58%, #fb923c);
+      color: white;
+      box-shadow: var(--shadow);
+    }
+    .card::after {
+      content: "";
+      position: absolute;
+      right: -8px;
+      top: -8px;
+      width: 96px;
+      height: 96px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.12);
+      filter: blur(18px);
+      pointer-events: none;
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      position: relative;
+      z-index: 1;
+    }
+    .card-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 28px;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      background: #fff1f4;
+      color: var(--rose);
+    }
+    .card.done .card-badge {
+      background: rgba(255,255,255,.18);
+      color: white;
+    }
+    .delete-btn {
+      border: 0;
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 18px;
+      position: relative;
+      z-index: 2;
+    }
+    .delete-btn:hover { background: rgba(15,23,42,.06); color: var(--rose); }
+    .card.done .delete-btn { color: rgba(255,255,255,.8); }
+    .card.done .delete-btn:hover { background: rgba(255,255,255,.14); color: white; }
+    .card-title {
+      margin-top: 18px;
+      font-size: 22px;
+      line-height: 1.6;
+      font-weight: 900;
+      word-break: break-word;
+      position: relative;
+      z-index: 1;
+    }
+    .card-bottom {
+      margin-top: 22px;
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .card-note {
+      font-size: 14px;
+      color: #94a3b8;
+    }
+    .card.done .card-note { color: rgba(255,255,255,.88); }
+    .card-check {
+      font-size: 22px;
+      color: #fda4af;
+      line-height: 1;
+    }
+    .card.done .card-check { color: white; }
+    .empty {
+      margin-top: 16px;
+      background: white;
+      border-radius: var(--radius-xl);
+      padding: 42px 20px;
+      text-align: center;
+      color: #475569;
+      box-shadow: 0 8px 25px rgba(15,23,42,.04);
+      display: none;
+    }
+    .empty h3 {
+      margin: 0;
+      font-size: 20px;
+    }
+    .empty p {
+      margin: 8px 0 0;
+      font-size: 14px;
+      color: #64748b;
+    }
+    .footer-tip {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    @media (max-width: 1100px) {
+      .hero { grid-template-columns: 1fr; }
+      .wall { grid-template-columns: repeat(3, minmax(0,1fr)); }
+    }
+    @media (max-width: 840px) {
+      .container { padding: 14px; }
+      .hero-cover, .hero-tools { padding: 22px; }
+      .stat-grid { grid-template-columns: 1fr; }
+      .wall { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .section-title { font-size: 26px; }
+    }
+    @media (max-width: 560px) {
+      .container { padding: 12px; }
+      .hero-cover, .hero-tools { padding: 18px; }
+      .title-row { align-items: flex-start; }
+      .heart-box { width: 44px; height: 44px; border-radius: 14px; font-size: 20px; }
+      h1 { font-size: 32px; }
+      .hero-copy { font-size: 14px; line-height: 1.8; }
+      .filter-grid { gap: 6px; }
+      .btn { border-radius: 14px; height: 42px; font-size: 13px; }
+      input[type="text"] { height: 46px; border-radius: 15px; }
+      .row { gap: 6px; }
+      .section-head { flex-direction: column; align-items: stretch; }
+      .wall { grid-template-columns: 1fr; gap: 12px; }
+      .card {
+        min-height: 144px;
+        padding: 16px;
+        border-radius: 22px;
+      }
+      .card-title {
+        margin-top: 14px;
+        font-size: 20px;
+        line-height: 1.55;
+      }
+      .card-note { font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <section class="hero">
+      <div class="hero-cover">
+        <div class="badges">
+          <span class="badge white">小红书风清单</span>
+          <span class="badge white">人生体验打卡</span>
+        </div>
+
+        <div class="title-row">
+          <div class="heart-box">❤</div>
+          <div>
+            <div class="eyebrow">我的人生清单</div>
+            <h1>已完成事项簿</h1>
+          </div>
+        </div>
+
+        <p class="hero-copy">
+          像收藏卡片一样记录人生经历。勾选完成、筛选分类、搜索关键词，还能继续添加只属于你的新故事。
+        </p>
+
+        <div class="progress-card">
+          <div class="progress-top">
+            <span>人生进度条</span>
+            <span id="progressText">0%</span>
+          </div>
+          <div class="progress-bar">
+            <div id="progressFill" class="progress-fill"></div>
+          </div>
+          <div id="progressNote" class="progress-note">已点亮 0 / 0 项人生体验</div>
+        </div>
+      </div>
+
+      <div class="hero-tools">
+        <div class="tools-title"><span class="tool-emoji">✎</span><span>清单工具箱</span></div>
+
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="stat-label">总项目</div>
+            <div class="stat-value" id="totalCount">0</div>
+            <div class="stat-hint">全部人生卡片</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">已完成</div>
+            <div class="stat-value" id="completedCount">0</div>
+            <div class="stat-hint">已经点亮</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">未完成</div>
+            <div class="stat-value" id="todoCount">0</div>
+            <div class="stat-hint">等待解锁</div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <div class="input-wrap">
+            <span class="input-icon">⌕</span>
+            <input id="searchInput" class="soft" type="text" placeholder="搜一搜，比如：旅行、恋爱、相机">
+          </div>
+
+          <div class="filter-grid">
+            <button class="btn btn-filter active" data-filter="all">全部</button>
+            <button class="btn btn-filter" data-filter="done">已完成</button>
+            <button class="btn btn-filter" data-filter="todo">未完成</button>
+          </div>
+
+          <div class="row">
+            <div class="grow">
+              <input id="newItemInput" type="text" placeholder="添加新的清单卡片">
+            </div>
+            <button id="addBtn" class="btn btn-add" title="添加">＋</button>
+          </div>
+
+          <button id="resetBtn" class="btn btn-reset">清空全部勾选</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-head">
+      <div>
+        <h2 class="section-title">人生清单卡片墙</h2>
+        <div class="section-sub">当前展示 <span id="visibleCount">0</span> 张卡片，点一下就能打卡。</div>
+      </div>
+      <span class="badge soft">持续更新中</span>
+    </section>
+
+    <section id="cardWall" class="wall"></section>
+
+    <section id="emptyState" class="empty">
+      <h3>没有找到匹配的卡片</h3>
+      <p>换个关键词，或者切换一下筛选看看。</p>
+    </section>
+
+    <div class="footer-tip">本页面会自动把你的勾选状态和新增项目保存在当前浏览器里。</div>
+  </div>
+
+  <script>
+    const DEFAULT_ITEMS = ["送礼物", "被送礼物", "暗恋", "明恋", "失恋", "表白", "被表白", "留长发", "剪短发", "染发", "漂发", "烫发", "化妆", "做美甲", "放下一个人", "有过遗憾", "爱而不得", "双向奔赴", "当海王", "拒绝他人表白", "表白被拒", "被渣", "犯过傻", "装糊涂", "犯校规", "迟到", "旷课", "上课睡觉", "打架被叫家长", "去酒吧", "和朋友去KTV", "断片", "失眠", "睡一天", "吵架", "绝交", "晚上一个人哭", "献血", "住院", "做手术", "晕倒", "会做饭", "做一桌菜", "做饭给家人", "做甜品给喜欢的人", "有超过10年的好朋友", "有个无条件可信任的朋友", "买花", "被送花", "给自己买礼物", "通宵补作业", "一个人散步", "夜跑", "深夜散心", "向陌生人吐露心声", "一个人出去吃饭", "一个人看电影", "摄影", "一个人去酒吧", "一个人过生日", "一个人逛超市", "一个人去图书馆", "一个人看病", "一个人去唱歌", "社死过", "一个人出门逛", "一个人在外难过", "给自己写信", "出国", "一个人旅游", "跟朋友旅游", "拥有要好的异性朋友", "谈恋爱", "考试不及格", "考试第一名", "当班干部", "竞选学生会", "上电视", "上报纸", "登台演出", "主持节目", "演讲", "野性消费", "被雪糕刺客伤过", "被老师点名表扬", "被老师点名批评", "全校表扬", "被背叛", "被伤害", "被坚定选择", "获奖", "学一种外语", "写论文", "写书", "写诗", "写日记", "写剧本", "写歌", "拍影片", "参加比赛", "拍写真", "买相机", "会一种乐器", "有过超过5年的兴趣爱好", "参加志愿活动", "自己一个人住宾馆", "看鬼片", "去密室", "去鬼屋", "去游乐场", "去看现场演唱会", "去音乐节", "偶遇明星", "去签售会", "在图书馆待一天", "兼职", "打工", "看画展", "捐款", "道歉", "释怀", "失望", "淋雨", "种花", "养宠物", "泡温泉", "跳伞", "坐过山车", "蹦极", "骑马", "卡丁车", "攀岩", "游泳", "滑雪", "滑冰", "旱冰", "滑板", "去野炊", "登山", "看雪", "看海", "看日出", "看日落", "拿驾照", "自驾游", "给父母买衣服", "当伴娘/郎", "摆地摊", "和同学打水仗", "社团活动", "组建社团", "写信", "独自坐飞机", "拼拼图", "办生日会", "健身", "买名牌", "开网店", "练字", "沉迷游戏", "拍毕业照", "面试成功", "放孔明灯", "逛小吃街", "和网友见面", "发表成果", "买唱片", "异地恋", "异国恋", "认识不同国籍的人", "创业", "看极光", "进公司工作", "做未来规划", "搬家", "一个人租房", "转学", "被骗", "撒谎", "改掉一个坏习惯", "加入校队", "坐摩天轮", "在朋友家过夜", "擅长一项运动", "谈过一场刻骨铭心的恋爱"];
+    const STORAGE_KEY = "life-checklist-state-static-v1";
+    const CUSTOM_KEY = "life-checklist-custom-static-v1";
+
+    let checkedMap = {};
+    let customItems = [];
+    let keyword = "";
+    let filter = "all";
+
+    const searchInput = document.getElementById("searchInput");
+    const newItemInput = document.getElementById("newItemInput");
+    const addBtn = document.getElementById("addBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const cardWall = document.getElementById("cardWall");
+    const emptyState = document.getElementById("emptyState");
+    const totalCountEl = document.getElementById("totalCount");
+    const completedCountEl = document.getElementById("completedCount");
+    const todoCountEl = document.getElementById("todoCount");
+    const visibleCountEl = document.getElementById("visibleCount");
+    const progressTextEl = document.getElementById("progressText");
+    const progressFillEl = document.getElementById("progressFill");
+    const progressNoteEl = document.getElementById("progressNote");
+    const filterButtons = Array.from(document.querySelectorAll("[data-filter]"));
+
+    function loadState() {
+      try {
+        checkedMap = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+      } catch {
+        checkedMap = {};
+      }
+      try {
+        customItems = JSON.parse(localStorage.getItem(CUSTOM_KEY) || "[]");
+      } catch {
+        customItems = [];
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(checkedMap));
+      localStorage.setItem(CUSTOM_KEY, JSON.stringify(customItems));
+    }
+
+    function uniqueItems() {
+      return Array.from(new Set([...DEFAULT_ITEMS, ...customItems]));
+    }
+
+    function visibleItems() {
+      const key = keyword.trim().toLowerCase();
+      return uniqueItems().filter((item) => {
+        const matchesKeyword = item.toLowerCase().includes(key);
+        const done = !!checkedMap[item];
+        const matchesFilter =
+          filter === "all" ? true :
+          filter === "done" ? done :
+          !done;
+        return matchesKeyword && matchesFilter;
+      });
+    }
+
+    function updateStats(allItems) {
+      const completed = allItems.filter(item => !!checkedMap[item]).length;
+      const total = allItems.length;
+      const todo = total - completed;
+      const progress = total ? Math.round((completed / total) * 100) : 0;
+
+      totalCountEl.textContent = total;
+      completedCountEl.textContent = completed;
+      todoCountEl.textContent = todo;
+      visibleCountEl.textContent = visibleItems().length;
+      progressTextEl.textContent = progress + "%";
+      progressFillEl.style.width = progress + "%";
+      progressNoteEl.textContent = `已点亮 ${completed} / ${total} 项人生体验`;
+    }
+
+    function cardTemplate(item) {
+      const done = !!checkedMap[item];
+      const isCustom = customItems.includes(item);
+
+      const card = document.createElement("button");
+      card.className = "card" + (done ? " done" : "");
+      card.type = "button";
+      card.setAttribute("aria-pressed", done ? "true" : "false");
+
+      const top = document.createElement("div");
+      top.className = "card-top";
+
+      const badge = document.createElement("span");
+      badge.className = "card-badge";
+      badge.textContent = done ? "已打卡" : "待完成";
+
+      top.appendChild(badge);
+
+      if (isCustom) {
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "delete-btn";
+        del.title = "删除自定义项目";
+        del.innerHTML = "&times;";
+        del.addEventListener("click", (e) => {
+          e.stopPropagation();
+          customItems = customItems.filter(v => v !== item);
+          delete checkedMap[item];
+          saveState();
+          render();
+        });
+        top.appendChild(del);
+      }
+
+      const title = document.createElement("div");
+      title.className = "card-title";
+      title.textContent = item;
+
+      const bottom = document.createElement("div");
+      bottom.className = "card-bottom";
+
+      const note = document.createElement("div");
+      note.className = "card-note";
+      note.textContent = done ? "这件事已被你点亮" : "点一下，记录一次人生体验";
+
+      const check = document.createElement("div");
+      check.className = "card-check";
+      check.textContent = done ? "✓" : "○";
+
+      bottom.appendChild(note);
+      bottom.appendChild(check);
+
+      card.appendChild(top);
+      card.appendChild(title);
+      card.appendChild(bottom);
+
+      card.addEventListener("click", () => {
+        checkedMap[item] = !checkedMap[item];
+        saveState();
+        render();
+      });
+
+      return card;
+    }
+
+    function render() {
+      const all = uniqueItems();
+      const visible = visibleItems();
+
+      cardWall.innerHTML = "";
+      visible.forEach(item => cardWall.appendChild(cardTemplate(item)));
+
+      emptyState.style.display = visible.length ? "none" : "block";
+      updateStats(all);
+
+      filterButtons.forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.filter === filter);
+      });
+    }
+
+    function addItem() {
+      const value = newItemInput.value.trim();
+      if (!value) return;
+      const all = uniqueItems();
+      if (!all.includes(value)) {
+        customItems.unshift(value);
+      }
+      newItemInput.value = "";
+      saveState();
+      render();
+    }
+
+    searchInput.addEventListener("input", (e) => {
+      keyword = e.target.value || "";
+      render();
+    });
+
+    filterButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        filter = btn.dataset.filter;
+        render();
+      });
+    });
+
+    addBtn.addEventListener("click", addItem);
+    newItemInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") addItem();
+    });
+
+    resetBtn.addEventListener("click", () => {
+      checkedMap = {};
+      saveState();
+      render();
+    });
+
+    loadState();
+    render();
+  </script>
+</body>
+</html>
